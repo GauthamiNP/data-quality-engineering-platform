@@ -1,0 +1,14 @@
+# Rules for messy_orders.csv. Blank cells are only judged by not_null.
+rules:
+  - {type: not_null, column: order_id}
+  - {type: unique, column: order_id}
+  - {type: regex, column: order_id, pattern: 'ORD-\d{5}'}
+  - {type: type, column: quantity, dtype: integer}
+  - {type: between, column: quantity, min: 1, max: 100}
+  - {type: between, column: unit_price, min: 1, max: 50000, mostly: 0.99}
+  - {type: between, column: order_date, min: 2025-01-01, max: 2025-12-31}
+  - {type: column_order, column: order_date, other: ship_date}
+  - {type: in_set, column: status, values: [delivered, shipped, cancelled]}
+  - {type: in_set, column: city, values: [Bengaluru, Mumbai, New Delhi, Chennai, Hyderabad, Pune]}
+  - {type: length, column: pin_code, min: 6, max: 6}
+  - {type: not_null, column: email, severity: warning, mostly: 0.95}

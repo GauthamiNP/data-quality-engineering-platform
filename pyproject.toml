@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dqplatform"
+description = "Detect, explain and repair data quality problems in CSV and JSON datasets."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "GauthamiNP" }]
+dynamic = ["version"]
+dependencies = [
+  "great_expectations>=1.25,<2",
+  "jinja2>=3.1",
+  "pandas>=3.0,<4",
+  "pandera[pandas]>=0.37",
+  "polars>=2.2,<3",
+  "pyarrow>=20",
+  "pydantic>=2.7",
+  "pyyaml>=6",
+  "streamlit>=1.69,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-cov", "ruff>=0.17", "mypy>=2.5", "pandas-stubs", "types-PyYAML"]
+
+[project.scripts]
+dqp = "dqplatform.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "dqplatform.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dqplatform = ["templates/*.j2"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "E402"]
+
+[tool.mypy]
+files = ["src"]
+ignore_missing_imports = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

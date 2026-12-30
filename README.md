@@ -126,7 +126,8 @@ src/dqplatform/
 ## Limits
 
 - Files are held in memory. 309,000 rows by 13 columns (37 MB) took about 15 seconds to check and
-  26 to repair, validate and export, with about 1.5 GB of memory. Uploads are capped at 100 MB in
+  26 to repair, validate and export, with about 1.5 GB of memory. The app accepts files up to 25 MB,
+  which suits a small free host. The command line has no cap. Raise the limit in
   `.streamlit/config.toml`.
 - Numbers use a dot for decimals. `1.234,56` is treated as text.
 - Timestamps with an offset are converted to UTC, and those without one are taken as UTC.

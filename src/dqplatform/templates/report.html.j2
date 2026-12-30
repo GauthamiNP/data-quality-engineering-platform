@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data quality audit: {{ a.source.name }}</title>
+<style>
+  :root { --ink:#102a43; --soft:#52667a; --line:#d9e2ec; --teal:#0f766e; --bg:#fff; --wash:#f4f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0 auto; max-width:1040px; padding:40px 24px; color:var(--ink); background:var(--bg);
+         font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  h1 { margin:0 0 4px; font-size:28px; } h2 { margin:40px 0 12px; font-size:19px; }
+  .soft { color:var(--soft); } .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .hash { overflow-wrap:anywhere; font:12px/1.5 ui-monospace,monospace; color:var(--soft); }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { font-size:13px; color:var(--soft); font-weight:600; } th.num { text-align:right; }
+  tr.total td { font-weight:700; border-bottom:2px solid var(--ink); }
+  .note { background:var(--wash); border-left:3px solid var(--teal); padding:10px 14px; margin:12px 0; }
+  code { font:13px ui-monospace,monospace; overflow-wrap:anywhere; white-space:pre-wrap; }
+  @media print { body { padding:0; } h2 { break-after:avoid; } tr { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<h1>Data quality audit</h1>
+<div class="soft">{{ a.source.name }} · {{ a.source.format }} · {{ "{:,}".format(a.source.size_bytes) }} bytes · {{ a.created_utc }}</div>
+<div class="hash">SHA-256 {{ a.source.sha256 }}</div>
+
+{% for note in a.source.notes %}<div class="note">{{ note }}</div>{% endfor %}
+
+<h2>Quality before and after</h2>
+<div class="scroll"><table>
+<tr><th>Measure</th><th>What it counts</th><th class="num">Weight</th><th class="num">Before</th><th class="num">After</th></tr>
+{% set b = a.scores.before %}{% set f = a.scores.after %}
+<tr class="total"><td>Overall score</td><td>Weighted average of the four below</td><td></td><td class="num">{{ b.overall|pct }}</td><td class="num">{{ f.overall|pct }}</td></tr>
+{% for name, weight in a.scores.weights.items() %}
+<tr><td>{{ name|capitalize }}</td><td class="soft">Share of {{ meaning[name] }}</td><td class="num">{{ (weight*100)|round|int }}%</td><td class="num">{{ b[name]|pct }}%</td><td class="num">{{ f[name]|pct }}%</td></tr>
+{% endfor %}
+<tr><td>Rows</td><td></td><td></td><td class="num">{{ "{:,}".format(b.rows) }}</td><td class="num">{{ "{:,}".format(f.rows) }}</td></tr>
+<tr><td>Columns</td><td></td><td></td><td class="num">{{ b.columns }}</td><td class="num">{{ f.columns }}</td></tr>
+</table></div>
+{% if a.totals.cells_filled_with_estimates %}
+<div class="note">{{ "{:,}".format(a.totals.cells_filled_with_estimates) }} gap(s) were filled with estimated or chosen values. They raise completeness, but they are not observed data.</div>
+{% endif %}
+
+<h2>What was changed</h2>
+<p>Cells changed: {{ "{:,}".format(a.totals.cells_changed) }}. Rows removed: {{ "{:,}".format(a.totals.rows_removed) }}. Columns removed: {{ a.totals.columns_removed }}.</p>
+{% if a.actions %}
+<div class="scroll"><table>
+<tr><th>Problem</th><th>Repair</th><th class="num">Cells</th><th class="num">Rows removed</th></tr>
+{% for x in a.actions %}<tr><td>{{ labels[x.kind] }}</td><td>{{ x.description }}</td><td class="num">{{ "{:,}".format(x.cells_changed) }}</td><td class="num">{{ "{:,}".format(x.rows_removed) }}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="soft">No repairs were applied.</p>{% endif %}
+
+{% macro issue_table(issues) %}
+{% if issues %}
+<div class="scroll"><table>
+<tr><th>Problem</th><th>Column</th><th>Severity</th><th class="num">Count</th><th>Explanation</th><th>Examples</th></tr>
+{% for i in issues %}<tr><td>{{ i.label }}</td><td>{{ i.column if i.column is not none else "(whole row)" }}</td><td>{{ i.severity }}</td><td class="num">{{ "{:,}".format(i.count) }}</td><td>{{ i.explanation }} <span class="soft">{{ i.impact }}</span></td><td>{% for e in i.examples[:3] %}<code>{{ e }}</code><br>{% endfor %}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="soft">None found.</p>{% endif %}
+{% endmacro %}
+<h2>Problems found</h2>
+{{ issue_table(a.issues_before) }}
+<h2>Problems remaining</h2>
+{{ issue_table(a.issues_after) }}
+
+<h2>Rule validation</h2>
+{% if rule_pairs %}
+<p class="soft">Checked with {{ a.validation.engine }}.</p>
+<div class="scroll"><table>
+<tr><th>Rule</th><th>Severity</th><th>Before</th><th>After</th></tr>
+{% for x, y in rule_pairs %}<tr><td>{{ x.rule.describe() }}</td><td>{{ x.rule.severity }}</td>
+{% for r in (x, y) %}<td>{{ r.status|capitalize }}{% if r.failed_rows %}, {{ "{:,}".format(r.failed_rows|length) }} of {{ "{:,}".format(r.checked) }} fail{% endif %}{% if r.message %}<br><span class="soft">{{ r.message }}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+{% else %}<p class="soft">No rules were configured.</p>{% endif %}
+
+<h2>Change log</h2>
+{% if changes %}
+<p class="soft">{% if change_total > changes|length %}First {{ changes|length }} of {{ "{:,}".format(change_total) }} changes. The full list is in change_log.csv.{% else %}Every change.{% endif %} Row numbers count data rows in the source file, starting at 1.</p>
+<div class="scroll"><table>
+<tr><th class="num">Row</th><th>Column</th><th>Before</th><th>After</th><th>Reason</th></tr>
+{% for x in changes %}<tr><td class="num">{{ x.row }}</td><td>{{ x.column }}</td><td>{% if x.before is none %}<span class="soft">(empty)</span>{% else %}<code>{{ x.before }}</code>{% endif %}</td><td>{% if x.after is none %}<span class="soft">(empty)</span>{% else %}<code>{{ x.after }}</code>{% endif %}</td><td>{{ x.reason }}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="soft">No cells were changed.</p>{% endif %}
+</body>
+</html>

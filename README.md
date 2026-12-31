@@ -3,6 +3,9 @@
 Upload a CSV or JSON dataset, see what is wrong with it and why it matters, choose how to repair
 it, and download the cleaned data with a record of every change.
 
+**[Open the live demo](https://data-quality-engineering-platform.streamlit.app/)** and press **Try the sample data**. If it is asleep,
+wake it with the button on the page. It is a public demo, so do not upload confidential data.
+
 ![Results view](docs/results.png)
 
 ## What it does

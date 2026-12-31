@@ -1,5 +1,7 @@
 # Data Quality Engineering Platform
 
+[![CI](https://github.com/GauthamiNP/data-quality-engineering-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GauthamiNP/data-quality-engineering-platform/actions/workflows/ci.yml)
+
 Upload a CSV or JSON dataset, see what is wrong with it and why it matters, choose how to repair
 it, and download the cleaned data with a record of every change.
 
